@@ -1,0 +1,594 @@
+---
+title: "BI_retarining_datavis_hw_1"
+format: html
+editor: visual
+---
+
+```{r}
+library(tidyverse)
+library(patchwork)
+library(gghighlight)
+
+hogwarts <- read_csv("data/hogwarts_2025.csv")
+
+
+```
+
+### Установка темы и цветов/названий для факультетов
+
+```{r}
+my_theme <- theme(
+    plot.title = element_text(size = 20, hjust = 0.5),
+    axis.text.x = element_text(size = 15),
+    axis.text.y = element_text(size = 15),
+    axis.title.x = element_text(size = 17),
+    axis.title.y = element_text(size = 17, angle = 90),
+    legend.title = element_text(size = 15),
+    legend.text = element_text(size = 15),
+    panel.background = element_rect(fill = "white"),
+    panel.grid = element_line(color = "grey90"),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1)
+  )
+
+```
+
+*Взято из кода с урока
+```{r}
+
+hogwarts_houses_names <- c(
+      "Gryffindor" = "Гриффиндор",
+      "Hufflepuff" = "Пуффендуй",
+      "Ravenclaw" = "Когтевран",
+      "Slytherin" = "Слизерин"
+    )
+
+hogwarts_houses_colours <- c(
+      "Gryffindor" = "#C50000",
+      "Hufflepuff" = "#ECB939",
+      "Ravenclaw" = "#41A6D9",
+      "Slytherin" = "#1F5D25"
+    )
+
+hogwarts_houses_color <- scale_color_manual(
+    name = "Факультет",
+    labels = hogwarts_houses_names,
+    values = hogwarts_houses_colours
+  )
+hogwarts_houses_fill <- scale_fill_manual(
+    name = "Факультет",
+    labels = hogwarts_houses_names,
+    values = hogwarts_houses_colours
+  )
+```
+
+### 1.
+
+```{r fig.width=10, fig.height=7}
+ggplot(hogwarts)+
+  geom_bar(aes(x = course), fill = "#da98e1", colour = "black")+
+  scale_x_continuous(name = "Год обучения", breaks = seq(1, 7, 1))+
+  scale_y_continuous(name = "Количество студентов")+
+  labs(
+    title = "Распределение числа студентов Хогвартса по курсу обучения"
+  )+
+  my_theme
+```
+
+### 2.
+
+```{r fig.width=10, fig.height=7}
+ggplot(hogwarts)+
+  geom_bar(aes(x = course, fill = bloodStatus), position = "dodge")+
+  scale_x_continuous(breaks = seq(1, 7, 1))+
+  labs(
+    title = "Распределение числа студентов Хогвартса по курсу обучения",
+    subtitle = "С долей студентов различного происхождения в каждом факультете",
+    x = "Год обучения",
+    y = "Количество студентов"
+  )+
+  scale_fill_discrete(
+    name = "Происхождение",
+    labels = c("pure-blood" = "Чистокровные",
+               "half-blood" = "Полукровки", 
+               "muggle-born" = "Маглорождённые")
+  )+
+  my_theme+
+  theme(
+    plot.title = element_text(size = 15, hjust = 0.5, face = "bold"),
+    plot.subtitle = element_text(size = 15, hjust = 0.5, face = "italic")
+  )
+```
+
+**Вывод:** Согласно графику, большинство студентов Хогвартса являются полукровками.
+
+### 3.
+
+```{r fig.width=13, fig.height=7}
+ggplot(hogwarts, (aes(x = fct_reorder(house, week_3, median, .desc = TRUE), 
+                   y = `week_3`)))+
+  geom_violin(aes(fill = house))+
+  geom_boxplot(aes(), width = 0.3)+
+  scale_y_continuous("Баллы за 3-ю неделю обучения")+
+  scale_x_discrete(
+    name = "Факультет",
+    labels = c(
+      "Gryffindor" = "Гриффиндор",
+      "Hufflepuff" = "Пуффендуй",
+      "Ravenclaw" = "Когтевран",
+      "Slytherin" = "Слизерин"
+      )
+  )+
+  scale_fill_discrete(
+    name = "Факультет",
+    labels = c(
+      "Gryffindor" = "Гриффиндор",
+      "Hufflepuff" = "Пуффендуй",
+      "Ravenclaw" = "Когтевран",
+      "Slytherin" = "Слизерин"
+    )
+  )+
+  labs(
+    title = "Заработанныe студентами разных факультетов баллы на 3-й неделе обучения"
+  )+
+  my_theme
+```
+**Вывод:** На 3-й неделе обучения факультеты демонстрируют схожие результаты по количеству баллов.
+
+### 4.
+
+```{r fig.width=14, fig.height=8}
+hogwarts %>%
+mutate(course = as.factor(course)) %>%
+ggplot()+
+  geom_histogram(aes(x = `Defence against the dark arts exam`, fill = course), color = "black", bins = 15)+
+  facet_wrap(.~course)+
+  scale_y_continuous("Количество студентов")+
+  scale_x_continuous("Баллы по защите от темных исскуств")+
+  labs(
+    title = "Распределение баллов по защите от темных искусств у студентов разных курсов",
+    fill = "Номер курса")+
+  my_theme
+```
+
+### 5.
+
+```{r fig.width=13, fig.height=8}
+ggplot(hogwarts, (aes(x = `Herbology exam`, y = result)))+
+  geom_point()+
+  geom_smooth(method = "lm", se = FALSE)+
+  scale_x_continuous("Баллы за экзамен по травологии")+
+  scale_y_continuous("Общий балл")+
+  labs(
+    title = "Зависимость между оценкой по травологии и общим баллом студента"
+  )+
+  my_theme
+```
+**Вывод:** Количество баллов по экзамену по Травологии положительно коррелирует с общим количеством баллов, набранных студентом.
+
+### 6.
+
+```{r, fig.width=23, fig.height=15}
+hogwarts %>%
+  pivot_longer(c(`Herbology exam`, `Muggle studies exam`, `Arithmancy exam`, `Potions exam`), names_to = "exam", values_to = "score") %>%
+  ggplot(aes(x = score, y = result))+
+  geom_point(aes(color = house))+
+  geom_smooth(method = "lm", se = FALSE)+
+  facet_wrap(.~exam, 
+             labeller = labeller(exam = 
+                                   c("Herbology exam" = "Экзамен по травологии", 
+                                    "Muggle studies exam" = "Экзамен по магловедению",
+                                    "Arithmancy exam" = "Экзамен по нумерологии",
+                                    "Potions exam" = "Экзамен по зельеварению" )))+
+  scale_y_continuous(name = "Общий балл")+
+  scale_x_continuous(name = "Баллы за экзамены")+
+  hogwarts_houses_color+
+  labs(
+  title = 'Зависимость общего балла и результатов экзаменов'
+  )+
+  theme(
+    plot.title = element_text(size = 30, hjust = 0.5, face = "bold"),
+    axis.text.x = element_text(size = 17),
+    axis.text.y = element_text(size = 17),
+    axis.title.x = element_text(size = 25),
+    axis.title.y = element_text(size = 25, angle = 90),
+    legend.title = element_text(size = 25),
+    legend.text = element_text(size = 23),
+    strip.text = element_text(size = 20),
+    panel.background = element_rect(fill = "white"),
+    panel.grid = element_line(color = "grey90")
+  )
+          
+```
+
+**Вывод:** В целом, по экзаменам по Травологии, Магловедению и Нумерологии наблюдается положительная связь между результатами по предмету и общим количеством баллов студента. Однако для экзамена по Зельеварению такая зависимость отсутствует. Кроме того, можно заметить, что распределение результатов студентов Слизерина незначительно отличается от других факультетов на первых трёх графиках и существенно отличается на четвёртом (зельеварение).
+
+### 7.
+
+```{r fig.width=23, fig.height=15}
+hogwarts %>%
+  pivot_longer(c(`Herbology exam`, `Muggle studies exam`, `Arithmancy exam`, `Potions exam`), names_to = "exam", values_to = "score") %>%
+  ggplot(aes(x = score, y = result, color = house))+
+  geom_point(aes(color = house))+
+  geom_smooth(method = "lm", se = FALSE)+
+  facet_wrap(.~exam, 
+             labeller = labeller(exam = 
+                                   c("Herbology exam" = "Экзамен по травологии", 
+                                    "Muggle studies exam" = "Экзамен по магловедению",
+                                    "Arithmancy exam" = "Экзамен по нумерологии",
+                                    "Potions exam" = "Экзамен по зельеварению" )))+
+  scale_y_continuous(name = "Общий балл")+
+  scale_x_continuous(name = "Баллы за экзамены")+
+  hogwarts_houses_color+
+  labs(
+  title = 'Зависимость общего балла и результатов некоторых экзаменов'
+  )+
+  theme(
+    plot.title = element_text(size = 30, hjust = 0.5, face = "bold"),
+    axis.text.x = element_text(size = 17),
+    axis.text.y = element_text(size = 17),
+    axis.title.x = element_text(size = 25),
+    axis.title.y = element_text(size = 25, angle = 90),
+    legend.title = element_text(size = 25),
+    legend.text = element_text(size = 23),
+    strip.text = element_text(size = 20),
+    panel.background = element_rect(fill = "white"),
+    panel.grid = element_line(color = "grey90")
+  )
+```
+**Вывод:** Наиболее выраженная положительная корреляция между общим баллом и результатами экзаменов наблюдается у студентов Слизерина, что особенно заметно на первых трёх графиках, где они демонстрируют наибольший разброс данных. Однако эта зависимость полностью нарушается на экзамене по Зельеварению: по этому предмету все студенты Слизерина, независимо от своего общего балла, показали высокие результаты.
+
+### 8.
+*Я периодически создаю новые или просто заново с нуля прописываю их, потму что тема которую в самом начале прописала (my_theme) оказалась неподходящей для всех графиков
+
+```{r fig.width=15, fig.height=10}
+theme_set <- theme(
+    axis.title.y = element_text(size = 18, angle=90),
+    axis.text.y = element_text(size = 15),
+    axis.title.x = element_text(size = 18),
+    axis.text.x = element_text(size = 15),
+    legend.position = "inside",
+    legend.justification = c("right", "top"),
+    legend.title = element_blank(),
+    legend.text = element_text(size = 15),
+    panel.background = element_rect(fill = "white"),
+    panel.grid = element_line(color = "grey90")
+  )
+
+hogwarts_long <- hogwarts %>%
+  select(`Divinations exam`, `Defence against the dark arts exam`) %>%
+  pivot_longer(cols = everything(), 
+               names_to = "exam", 
+               values_to = "score")
+ 
+pl1 <- ggplot(hogwarts_long)+
+        geom_histogram(aes(x = score, fill = exam), 
+                 bins = 47, color = "black", alpha = 0.5,
+                 position = "identity")+
+      labs(
+        y = "Количество студентов",
+        x = "Балл"
+      )+
+        scale_fill_manual(
+          name = "Экзамен", 
+          values = c("Divinations exam" = "orchid2", 
+                     "Defence against the dark arts exam" = "green"),
+          labels = c("Divinations exam" = "Экзамен по прорицанию", 
+                     "Defence against the dark arts exam" = "Экзамен по защите от темных искусств"))+
+  theme_set
+
+pl2 <- ggplot(hogwarts_long)+
+        geom_density(aes(x = score, fill = exam), color = "black", alpha = 0.5,
+                 position = "identity")+
+      labs(
+            y = "Количество студентов",
+            x = "Балл"
+          )+
+      scale_fill_manual(
+              name = "Экзамен", 
+              values = c("Divinations exam" = "orchid2", 
+                         "Defence against the dark arts exam" = "green"),
+              labels = c("Divinations exam" = "Экзамен по прорицанию", 
+                         "Defence against the dark arts exam" = "Экзамен по защите от темных искусств"))+
+      theme_set
+        
+pl3 <- ggplot(hogwarts_long) +
+  geom_boxplot(aes(x = exam, y = score, fill = exam))+
+  labs(
+    y = "Балл"
+  )+
+  scale_fill_manual(
+    values = c(
+      "Divinations exam" = "orchid2", 
+      "Defence against the dark arts exam" = "green"),
+     labels = c("Divinations exam" = "Экзамен по прорицанию", 
+                "Defence against the dark arts exam" = "Экзамен по защите от темных искусств"))+
+  theme_set+
+  theme(
+    axis.title.x = element_blank(),
+    axis.text.x = element_blank()
+  )
+    
+
+(pl1 | pl3)/pl2+
+  plot_annotation(
+  title = ("Распределение баллов за экзамен по прорицанию и по защите от темных искусств"),
+  theme = theme(plot.title = element_text(size = 20, hjust = 0.5, face = "bold"))
+  )
+```
+**Вывод:** Распределение баллов по Защите от тёмных искусств является бимодальным, с концентрацией студентов в зонах высоких и низких результатов и незначительной долей в среднем диапазоне. В то же время, распределение по Прорицанию смещено в сторону значений ниже среднего.
+
+### 9.
+
+```{r fig.width=15, fig.height=10}
+ggplot(hogwarts, aes(x = fct_reorder(bloodStatus, `Potions exam`, .desc = FALSE), 
+                     y = `Potions exam`))+
+  geom_boxplot((aes(fill = bloodStatus))
+  )+
+  scale_x_discrete(
+    labels = c(
+      "muggle-born" = "Маглорожденные",
+      "half-blood" = "Полукровки",
+      "pure-blood" = "Чистокровные"
+      ))+
+  scale_fill_discrete(
+    name = "Происхождение",
+    labels = c(
+      "muggle-born" = "Маглорожденные",
+      "half-blood" = "Полукровки",
+      "pure-blood" = "Чистокровные"))+
+  labs(
+    title = "Средний балл за экзамен по зельеварению студентов различного происхождения",
+    y="Средний балл",
+    x=""
+  )+
+  my_theme+
+  theme(
+    axis.text.x = element_text(size = 19),
+    axis.title.y = element_text(size = 19),
+    legend.title = element_text(size = 18),
+    legend.text = element_text(size = 17)
+  )
+    
+```
+**Вывод:** Видно, что самый высокий средний балл за экзамен по зельеварению у чистокровных студентов, за ними идут полукровки и самыми отстающими являются маглорожденные. (У меня есть несколько гипотез, мб я что-то недопоняла)
+
+
+Гипотеза №1 - Успеваемость по магическим дисциплинам зависит от происхождения студента («чистоты крови») то есть является наследуемым признаком. Если это так, то такая же закономерность должна наблюдаться и для других магических дисциплин:
+
+```{r fig.width=20, fig.height=10}
+hogwarts %>%
+  pivot_longer(c(`Defence against the dark arts exam`,`Flying exam`, `Herbology exam`, `Muggle studies exam`, `Arithmancy exam`, `Transfiguration exam`, `Care of magical creatures exam`, `Study of ancient runes exam`, `Divinations exam`), names_to = "exam", values_to = "score") %>%
+  ggplot(aes(x = fct_reorder(bloodStatus, score, .desc = TRUE), 
+                       y = score))+
+    geom_boxplot((aes(fill = bloodStatus))
+    )+
+  facet_wrap(.~exam)+
+  scale_x_discrete(
+    labels = c(
+      "muggle-born" = "Маглорожденные",
+      "half-blood" = "Полукровки",
+      "pure-blood" = "Чистокровные"
+      ))+
+  scale_fill_discrete(
+    name = "Происхождение",
+    labels = c(
+      "muggle-born" = "Маглорожденные",
+      "half-blood" = "Полукровки",
+      "pure-blood" = "Чистокровные"))+
+  labs(
+    title = "Средний балл по различным экзаменам студентов различного происхождения",
+    y="Средний балл",
+    x=""
+  )+
+  my_theme+
+  theme(
+    plot.title = element_text(size = 25),
+    axis.text.x = element_text(size = 14),
+    axis.title.y = element_text(size = 18),
+    strip.text = element_text(size = 16),
+    legend.title = element_text(size = 18),
+    legend.text = element_text(size = 16)
+  )
+```
+**Вывод:** Как можно видеть, данная зависимость не наблюдается для других дисциплин. Более того, мы видим, что баллы чаще всего распределены примерно одинаково среди студентов разных происхождений, и это нас наводит на мысль... что не так с зельевареньем?
+
+
+Гипотеза №2 - у нас уже закралось подозрение, что на экзамене по зельеварению как-то по особому относятся к студентам Слизерина, проверим, кто из факультетов вносит самый большой вклад в баллы по экзамену по зельеварению и какой там состав по происхождению:
+
+```{r fig.width=20, fig.height=8}
+pl1<- ggplot(hogwarts, aes(x = fct_reorder(house, `Potions exam`, .desc = FALSE), 
+                     y = `Potions exam`))+
+  geom_boxplot(aes(fill = house))+
+  scale_y_continuous(name = "Средний балл")+
+  scale_x_discrete(
+    name ="",
+    labels = c(
+      "Gryffindor" = "Гриффиндор",
+      "Hufflepuff" = "Пуффендуй",
+      "Ravenclaw" = "Когтевран",
+      "Slytherin" = "Слизерин"
+      ))+
+  hogwarts_houses_fill+
+  my_theme
+    
+pl2 <- ggplot(hogwarts, aes(x = fct_reorder(house, `Potions exam`, .desc = FALSE), 
+                     y = `Potions exam`))+
+  geom_boxplot((aes(fill = bloodStatus))
+  )+
+  scale_y_continuous(name = "Средний балл")+
+  scale_x_discrete(
+    name ="",
+    labels = c(
+      "Gryffindor" = "Гриффиндор",
+      "Hufflepuff" = "Пуффендуй",
+      "Ravenclaw" = "Когтевран",
+      "Slytherin" = "Слизерин"
+      ))+
+  scale_fill_discrete(
+    name = "Происхождение",
+    labels = c(
+      "muggle-born" = "Маглорожденные",
+      "half-blood" = "Полукровки",
+      "pure-blood" = "Чистокровные"))+
+  my_theme
+
+(pl1 | pl2)+
+  plot_annotation(
+  title = ("Среднй балл по экзамену по Зельеварению"),
+  theme = my_theme+
+  theme(
+    plot.title = element_text(size = 30),
+    axis.text.x = element_text(size = 20),
+    axis.title.y = element_text(size = 20),
+    legend.title = element_text(size = 18),
+    legend.text = element_text(size = 16)
+  )
+  )
+```
+**Вывод:** Действительно, среди студентов Слизерина, которые демонстрируют наивысший средний балл по зельеварению, отсутствуют маглорожденные, что объясняет низкий общий средний балл для этой группы. При этом в рамках самого Слизерина полукровки и чистокровные показывают примерно одинаковые результаты, однако на других факультетах чистокровные имеют небольшое преимущество. Предположительно поэтому, общий средний балл чистокровок по всем факультетам оказывается выше, чем у полукровок.
+
+
+### 10.
+
+```{r fig.width=20, fig.height=15}
+pl1 <- ggplot(hogwarts)+
+  geom_point(aes(x = `Study of ancient runes exam`, y = `Charms exam`))+
+  labs(
+    y="Баллы по заклинаниям",
+    x = "Баллы по древним рунам"
+  )+
+  hogwarts_houses_color+
+  my_theme
+
+pl2 <- ggplot(hogwarts, aes(x = `Study of ancient runes exam`, y = `Charms exam`))+
+  geom_point(aes(), color = "red", alpha =  1 / 5)+
+  geom_density_2d(aes(), color = "blue", bins = 9, alpha = 0.7)+
+  labs(
+    y="Баллы по заклинаниям",
+    x = "Баллы по древним рунам"
+  )+
+  hogwarts_houses_color+
+  my_theme
+
+pl3 <- ggplot(hogwarts, aes(x = `Study of ancient runes exam`, y = `Charms exam`))+
+  geom_jitter(aes(), colour = "red", alpha = 1 / 5)+
+  labs(
+    y="Баллы по заклинаниям",
+    x = "Баллы по древним рунам"
+  )+
+  hogwarts_houses_color+
+  my_theme
+
+pl4 <- ggplot(hogwarts, aes(x = `Study of ancient runes exam`, y = `Charms exam`))+
+  geom_bin2d(bins = 40)+
+  #geom_point(aes(x = `Study of ancient runes exam`, y = `Charms exam`, color = house), alpha = 1 / 5)+
+  labs(
+    y="Баллы по заклинаниям",
+    x = "Баллы по древним рунам"
+  )+
+  hogwarts_houses_color+
+  my_theme
+    
+(pl1|pl3)/(pl2|pl4)+
+  plot_annotation(
+    tag_levels = 'A',
+    title = "Зависимость баллов по заклинаям с баллами по травологии",
+  theme = my_theme+
+    theme(
+    plot.title = element_text(size = 30),
+    plot.tag = element_text(size = 20, face = "bold"))
+  )
+
+```
+**Вывод:** Проблема в оверплоттинге - в центральной части графика точки накладываются друг на друга, из-за чего мы не видим их истинное количество и плотность распределение на графике (A) =\> 1.Можем сделать jitter, который добавляет случайный шум, что решает проблему наложения + можно настроить alpha, чтобы через интенсивность цвета показать плотность (B). 2. Можно добавить двумерную карту плотности, которая показывает, где данные сгруппированы наиболее плотно (C). 3.Можно представить график с помощью ячеек - и за счет цвета ячеки определять количество точек в ней (D).
+
+
+### 11.
+
+```{r}
+first_30_students <- hogwarts |> 
+  filter(id <= 30) |> 
+  pivot_longer(c(starts_with("week")), names_to = "week_number", values_to = "score") |> 
+  mutate(week_number = week_number |> str_split_i("_", 2) |> as.numeric())
+
+student_n_30 <- first_30_students |> 
+  filter(id == 30)
+```
+
+```{r  fig.width=15, fig.height=8}
+first_30_students %>%
+  mutate(id = as.factor(id)) %>%
+  ggplot(aes(x = week_number, y = score, group = id))+
+  geom_line(aes(color = bloodStatus), linewidth = 1)+
+  gghighlight(house == "Ravenclaw",
+              use_direct_label = TRUE,  
+              label_key = bloodStatus, 
+              label_params = list(
+                size = 3,
+                nudge_x = 0.5
+              ),
+              unhighlighted_params = list(colour = "skyblue", linewidth = 0.3))+
+  labs(
+    title = "Баллы по неделям студентов-когтевранцев",
+    x="Неделя",
+    y="Балл"
+  )+
+  scale_color_discrete(
+    name = "Происхождение",
+    labels = c("pure-blood" = "Чистокровные",
+               "half-blood" = "Полукровки", 
+               "muggle-born" = "Маглорождённые")
+  )+
+  my_theme+
+  theme(
+    plot.title = element_text(size = 30))
+  
+```
+
+### 12.
+
+```{r}
+mean_for_house <- hogwarts %>%
+  group_by(house) %>%
+  summarise(mean_values = mean(result, na.rm = TRUE))
+```
+
+```{r fig.width=12, fig.height=9}
+ggplot(hogwarts, (aes(y = result, x = house)))+
+  geom_violin(aes(fill = house))+
+  geom_boxplot(aes(fill = house), width = 0.06, fill = "white", color ="#858585")+
+  geom_point(data = mean_for_house, aes(y = mean_values), shape = 23, size = 7, stroke = 2, color = "black", fill = "#820d0d")+
+  geom_hline(yintercept = 0, linetype = "dashed", color = "#f44363", linewidth=1.5)+
+  geom_curve(aes(x = 3.8, y = -50, xend = 3.8, yend = 20), 
+               curvature = -0.5,         
+               arrow = arrow(type = "closed", length = unit(0.03, "npc")), 
+               color = "black")+
+  facet_grid(~sex, labeller = labeller(sex = c("male" = "Мальчики", 
+                                       "female" = "Девочки")))+
+  scale_y_continuous(name = "Количество очков", breaks = seq(-250, 250, 50))+
+  labs(
+  title = "Баллы студентов Хогвартса",
+  subtitle = "Распределение числа баллов у студентов различных факультетов Хогвартса в 2024-2025 учебном году",
+  caption = "Источник: нездоровая фантазия автора лекции"
+  )+
+  hogwarts_houses_fill+
+  theme(
+    plot.title = element_text(size = 20, hjust = 0.5, family = "serif"),
+    plot.subtitle = element_text(size = 12, hjust = 0.5, color = "#79553d"),
+    plot.caption = element_text(size = 8, hjust = 1),
+    axis.title.y = element_text(size = 15, family = "serif", angle=90),
+    axis.text.y = element_text(size = 12, family = "serif", color = "black"),
+    axis.title.x = element_blank(),
+    axis.text.x = element_blank(),
+    strip.text = element_text(size = 15,family = "serif"),
+    strip.background.x = element_rect(linetype = "blank"),
+    panel.background = element_rect(fill = "white"),
+    panel.border = element_rect(colour = "black", fill = NA, linewidth = 1),
+    panel.grid = element_blank(),
+    legend.title = element_text(size = 18, family = "serif"),
+    legend.text = element_text(size = 18, family = "serif", face = "italic"),
+    legend.position = "inside",
+    legend.justification = c("center", "bottom"),
+    legend.direction = "vertical")
+```
+**Вывод:** Итоговый средний балл студентов всех факультетов являетс положительным. Однако мы видим, что если для других факультетов и девушки и юноши внесли сбалансированный вклад в этот результат,  ситуация в Слизерине заметно отличается от общей тенденции. Несмотря на то, что средний балл факультета превышает нулевую отметку, он оказался самым низким среди всех. Это объясняется резким контрастом между успехами девочек и мальчиков: девушки Слизерина продемонстрировали наивысший средний балл среди всех подгрупп, в то время как юноши показали худший результат. Таким образом, благодаря выдающемуся  старанию девочек Слизерина они смогли компенсировать крайне низкие показатели мальчиков их факультета.
